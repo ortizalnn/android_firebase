@@ -2,30 +2,40 @@ package io.devexpert.android_firebase.utils
 
 import android.content.Context
 import android.os.Bundle
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import com.google.firebase.analytics.FirebaseAnalytics
 
 class AnalyticsManager(context: Context) {
-    private val analytics = FirebaseAnalytics.getInstance(context)
+    private val firebaseAnalytics: FirebaseAnalytics by lazy { FirebaseAnalytics.getInstance(context) }
+    private fun logEvent(eventName: String, params: Bundle) {
+        firebaseAnalytics.logEvent(eventName, params)
+    }
 
-    fun logLogin(method: String) {
-        analytics.logEvent(FirebaseAnalytics.Event.LOGIN) {
-            param(FirebaseAnalytics.Param.METHOD, method)
+    fun logButtonClicked(buttonName: String) {
+        val params = Bundle().apply {
+            putString("button_name", buttonName)
+        }
+        logEvent("button_clicked", params)
+    }
+
+    @Composable
+    fun logScreenView(screenName: String) {
+        DisposableEffect(Unit) {
+            onDispose {
+                val params = Bundle().apply {
+                    putString(FirebaseAnalytics.Param.SCREEN_NAME, screenName)
+                    putString(FirebaseAnalytics.Param.SCREEN_CLASS, screenName)
+                }
+                logEvent(FirebaseAnalytics.Event.SCREEN_VIEW, params)
+            }
         }
     }
 
-    fun logSignUp(method: String) {
-        analytics.logEvent(FirebaseAnalytics.Event.SIGN_UP) {
-            param(FirebaseAnalytics.Param.METHOD, method)
+    fun logError(error: String) {
+        val params = Bundle().apply {
+            putString("error_message", error)
         }
-    }
-
-    fun logScreen(name: String) {
-        analytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
-            param(FirebaseAnalytics.Param.SCREEN_NAME, name)
-        }
-    }
-
-    fun logEvent(name: String, value: String) {
-        analytics.logEvent(name, Bundle().apply { putString("value", value) })
+        logEvent("app_error", params)
     }
 }

@@ -1,6 +1,7 @@
 package io.devexpert.android_firebase.utils
 
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
+import kotlinx.coroutines.tasks.await
 
 class ConfigManager {
     private val remoteConfig = FirebaseRemoteConfig.getInstance()

@@ -1,3 +1,5 @@
 <resources>
-    <string name="app_name">Android Firebase</string>
+    <string name="app_name">android_firebase</string>
+    <string name="default_notification_channel_id" translatable="false">fcm_default_channel</string>
+    <string name="default_web_client_id" translatable="false">66834808692-cd2kj2aj1bikkrvckgnijm0g47sqh9j9.apps.googleusercontent.com</string>
 </resources>

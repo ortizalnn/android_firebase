@@ -6,22 +6,27 @@ import androidx.credentials.GetCredentialRequest
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 
-class GoogleSignInManager(context: Context) {
+class GoogleSignInManager(private val context: Context) {
     private val credentialManager = CredentialManager.create(context)
 
     suspend fun getIdToken(): String? {
-        val request = GetCredentialRequest.Builder()
-            .addCredentialOption(
-                GetGoogleIdOption.Builder()
-                    .setServerClientId(WEB_CLIENT_ID)
-                    .setFilterByAuthorizedAccounts(false)
-                    .setAutoSelectEnabled(true)
-                    .build()
-            )
-            .build()
+        return try {
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(
+                    GetGoogleIdOption.Builder()
+                        .setServerClientId(WEB_CLIENT_ID)
+                        .setFilterByAuthorizedAccounts(false)
+                        .setAutoSelectEnabled(true)
+                        .build()
+                )
+                .build()
 
-        val result = credentialManager.getCredential(context, request)
-        return (result.credential as? GoogleIdTokenCredential)?.idToken
+            val result = credentialManager.getCredential(context, request)
+            (result.credential as? GoogleIdTokenCredential)?.idToken
+        } catch (e: Exception) {
+            android.util.Log.e("GoogleSignInManager", "Error getting credential: ${e.message}", e)
+            throw e
+        }
     }
 
     companion object {

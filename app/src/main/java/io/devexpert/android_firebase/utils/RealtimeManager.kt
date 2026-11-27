@@ -1,24 +1,52 @@
 package io.devexpert.android_firebase.utils
 
+import android.content.Context
 import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
-import kotlinx.coroutines.tasks.await
+import com.google.firebase.database.ValueEventListener
+import io.devexpert.android_firebase.model.Contact
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 
-class RealtimeManager {
-    private val db = FirebaseDatabase.getInstance()
+class RealtimeManager(context: Context) {
+    private val databaseReference: DatabaseReference = FirebaseDatabase.getInstance().reference.child("contacts")
+    private val authManager = AuthManager(context)
 
-    suspend fun save(key: String, value: String) {
-        db.getReference("notes").child(key).setValue(value).await()
-    }
-
-    suspend fun read(): List<Pair<String, String>> {
-        val snapshot: DataSnapshot = db.getReference("notes").get().await()
-        return snapshot.children.mapNotNull { child ->
-            child.key?.let { it to (child.value as? String ?: "") }
+    fun addContact(contact: Contact) {
+        val key = databaseReference.push().key
+        if (key != null) {
+            databaseReference.child(key).setValue(contact)
         }
     }
 
-    suspend fun delete(key: String) {
-        db.getReference("notes").child(key).removeValue().await()
+    fun deleteContact(contactId: String) {
+        databaseReference.child(contactId).removeValue()
+    }
+
+    fun updateContact(contactId: String, updatedContact: Contact) {
+        databaseReference.child(contactId).setValue(updatedContact)
+    }
+
+    fun getContactsFlow(): Flow<List<Contact>> {
+        val idFilter = authManager.getCurrentUser()?.uid
+        val flow = callbackFlow {
+            val listener = databaseReference.addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    val contacts = snapshot.children.mapNotNull {  snapshot ->
+                        val contact = snapshot.getValue(Contact::class.java)
+                        snapshot.key?.let { contact?.copy(key = it) }
+                    }
+                    trySend(contacts.filter { it.uid == idFilter }).isSuccess
+                }
+                override fun onCancelled(error: DatabaseError) {
+                    close(error.toException())
+                }
+            })
+            awaitClose { databaseReference.removeEventListener(listener) }
+        }
+        return flow
     }
 }
